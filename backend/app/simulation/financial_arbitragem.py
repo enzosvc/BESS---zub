@@ -29,6 +29,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from .financial import opex_fixo_sem_tust_rs_ano
+
 
 @dataclass(frozen=True)
 class ConfigFinanceiraArbitragem:
@@ -42,6 +44,9 @@ class ConfigFinanceiraArbitragem:
     prazo_anos: int
     valor_residual_pct_capex: float
     fv_acoplado: bool = False
+    # OPEX fixo sem TUST — mesma regra de config.py::ConfigFinanceiraDetalhada
+    opex_modo: str = 'percentual_capex'
+    opex_fixo_rs_ano: float = 0.0
 
     # Placeholder — preenchido via dataclasses.replace() depois que a trajetória de
     # capacidade líquida existe (mesma lógica de financial.py::calcular_opex_fixo_capex)
@@ -88,7 +93,7 @@ def calcular_opex_fixo_capex_arbitragem(trajetoria: pd.DataFrame,
     tust_g_mensal_rs = fin.tarifa_tust_g_rs_kw_mes * potencia_referencia_tust_mw * 1000
 
     opex_fixo_capex_rs_ano = (
-        fin.opex_fixo_pct_capex * fin.capex_total_rs
+        opex_fixo_sem_tust_rs_ano(fin)
         + (tust_c_mensal_rs + tust_g_mensal_rs) * 12
     )
 

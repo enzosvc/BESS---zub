@@ -90,6 +90,12 @@ class ConfigBESSInput(BaseModel):
 class ConfigFinanceiraInput(BaseModel):
     capex_total_rs: float = Field(..., gt=0, description="CAPEX total do projeto, em R$")
     opex_fixo_pct_capex: float = Field(0.02, ge=0, le=1)
+    opex_modo: Literal["percentual_capex", "valor_anual"] = Field(
+        "percentual_capex",
+        description="Como o OPEX fixo (sem TUST) é informado: % do CAPEX (opex_fixo_pct_capex) "
+                    "ou valor anual em R$ (opex_fixo_rs_ano).",
+    )
+    opex_fixo_rs_ano: float = Field(0.0, ge=0, description="OPEX fixo anual em R$ (usado só com opex_modo='valor_anual')")
     custo_variavel_rs_mwh: float = Field(0.0, ge=0)
     preco_energia_perdas_rs_mwh: float = Field(0.0, ge=0)
     custo_augmentation_rs_mwh: float = Field(..., gt=0, description="Custo de repor 1 MWh de capacidade, R$/MWh")
@@ -122,6 +128,12 @@ class ConfigFinanceiraArbitragemInput(BaseModel):
         ..., ge=0, description="CAPEX total do projeto, em R$ (0 = equipamento já existente, sem novo investimento)"
     )
     opex_fixo_pct_capex: float = Field(0.02, ge=0, le=1)
+    opex_modo: Literal["percentual_capex", "valor_anual"] = Field(
+        "percentual_capex",
+        description="Como o OPEX fixo (sem TUST) é informado: % do CAPEX (opex_fixo_pct_capex) "
+                    "ou valor anual em R$ (opex_fixo_rs_ano).",
+    )
+    opex_fixo_rs_ano: float = Field(0.0, ge=0, description="OPEX fixo anual em R$ (usado só com opex_modo='valor_anual')")
     custo_variavel_rs_mwh: float = Field(0.0, ge=0)
     preco_energia_perdas_rs_mwh: float = Field(0.0, ge=0)
     tarifa_tust_c_rs_kw_mes: float = Field(0.0, ge=0, description="R$/kW.mês")

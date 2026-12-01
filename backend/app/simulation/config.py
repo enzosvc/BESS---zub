@@ -86,6 +86,11 @@ class ConfigFinanceiraDetalhada:
     prazo_anos: int
     valor_residual_pct_capex: float
 
+    # OPEX fixo (sem TUST): "percentual_capex" = opex_fixo_pct_capex × CAPEX (padrão,
+    # comportamento original); "valor_anual" = opex_fixo_rs_ano, em R$/ano.
+    opex_modo: str = 'percentual_capex'
+    opex_fixo_rs_ano: float = 0.0
+
     # Placeholders — preenchidos via dataclasses.replace() DEPOIS que a trajetória de
     # 15 anos existe, porque dependem da maior capacidade líquida no POI ao longo da
     # vida do projeto (ver simulation/financial.py::calcular_opex_fixo_capex).

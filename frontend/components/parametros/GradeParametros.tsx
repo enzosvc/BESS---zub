@@ -3,8 +3,65 @@
 import { Cartao, CampoParametro, MetaCampo } from '@/components/parametros/CartaoParametros';
 import TabelaCurvas from '@/components/parametros/TabelaCurvas';
 import JanelasCargaDescarga from '@/components/parametros/JanelasCargaDescarga';
-import { ConfigBESS, SECOES_BESS } from '@/lib/inputSchema';
+import { ConfigBESS, ModoOpex, SECOES_BESS } from '@/lib/inputSchema';
 import { formatarNumeroBR } from '@/lib/numero';
+
+/** Campo de OPEX fixo exibido para cada modo — o outro fica escondido (e ignorado pelo backend). */
+const CAMPO_OPEX: Record<ModoOpex, string> = {
+  percentual_capex: 'opex_fixo_pct_capex',
+  valor_anual: 'opex_fixo_rs_ano',
+};
+const CAMPOS_OPEX = new Set(Object.values(CAMPO_OPEX));
+
+function formatarReais(v: number): string {
+  return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+}
+
+/** Escolha entre OPEX fixo em % do CAPEX ou valor anual em R$, com a conversão
+ * para o outro modo como referência. A TUST é somada à parte nos dois casos. */
+function SeletorOpex({
+  modo, capex, pct, valorAnual, onChange,
+}: {
+  modo: ModoOpex;
+  capex: number;
+  pct: number;
+  valorAnual: number;
+  onChange: (modo: ModoOpex) => void;
+}) {
+  const opcoes: { valor: ModoOpex; rotulo: string }[] = [
+    { valor: 'percentual_capex', rotulo: '% do CAPEX' },
+    { valor: 'valor_anual', rotulo: 'R$/ano' },
+  ];
+  const referencia =
+    modo === 'percentual_capex'
+      ? `= ${formatarReais(pct * capex)}/ano`
+      : capex > 0
+        ? `≈ ${formatarNumeroBR(Math.round((valorAnual / capex) * 10000) / 100)} % do CAPEX`
+        : '';
+  return (
+    <div className="mt-1 grid grid-cols-[1fr_8.5rem] items-center gap-2 py-[3px]">
+      <span className="text-xs leading-tight text-muted" title="A TUST é somada ao OPEX fixo nos dois modos.">
+        OPEX fixo informado em
+      </span>
+      <div className="flex rounded border border-line bg-panel-2 p-0.5" role="group" aria-label="Modo do OPEX fixo">
+        {opcoes.map((o) => (
+          <button
+            key={o.valor}
+            type="button"
+            aria-pressed={modo === o.valor}
+            onClick={() => onChange(o.valor)}
+            className={`flex-1 whitespace-nowrap rounded-sm px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
+              modo === o.valor ? 'bg-accent text-on-accent' : 'text-muted hover:text-ink'
+            }`}
+          >
+            {o.rotulo}
+          </button>
+        ))}
+      </div>
+      {referencia && <span className="col-start-2 -mt-0.5 text-right text-[10.5px] text-muted-2">{referencia}</span>}
+    </div>
+  );
+}
 
 interface Secao {
   titulo: string;
@@ -50,7 +107,7 @@ interface Props {
   financeiro: Record<string, unknown>;
   secoesFinanceiras: Secao[];
   onChangeBess: (alteracoes: Partial<ConfigBESS>) => void;
-  onChangeFinanceiro: (chave: string, valor: number) => void;
+  onChangeFinanceiro: (chave: string, valor: number | string) => void;
 }
 
 /** Todos os parâmetros visíveis ao mesmo tempo: 3 colunas técnicas + 1
@@ -59,6 +116,9 @@ export default function GradeParametros({
   layout, bess, financeiro, secoesFinanceiras, onChangeBess, onChangeFinanceiro,
 }: Props) {
   const valoresBess = bess as unknown as Record<string, number>;
+  // Projetos salvos antes da opção de OPEX anual não têm esses campos: valem os padrões.
+  const modoOpex = (financeiro.opex_modo as ModoOpex | undefined) ?? 'percentual_capex';
+  const valorFinanceiro = (chave: string) => (financeiro[chave] as number | undefined) ?? 0;
 
   function cartaoTecnico(titulo: string) {
     const secao = SECOES_TECNICAS.get(titulo);
@@ -102,14 +162,31 @@ export default function GradeParametros({
       <div className="flex flex-col gap-3">
         {secoesFinanceiras.map((secao) => (
           <Cartao key={secao.titulo} titulo={secao.titulo} financeiro>
-            {secao.campos.map((meta) => (
-              <CampoParametro
-                key={meta.chave as string}
-                meta={meta}
-                valor={financeiro[meta.chave as string] as number}
-                onChange={(v) => onChangeFinanceiro(meta.chave as string, v)}
-              />
-            ))}
+            {secao.campos.map((meta) => {
+              const chave = meta.chave as string;
+              if (CAMPOS_OPEX.has(chave) && chave !== CAMPO_OPEX[modoOpex]) return null;
+              const campo = (
+                <CampoParametro
+                  key={chave}
+                  meta={meta}
+                  valor={valorFinanceiro(chave)}
+                  onChange={(v) => onChangeFinanceiro(chave, v)}
+                />
+              );
+              if (!CAMPOS_OPEX.has(chave)) return campo;
+              return (
+                <div key={chave}>
+                  <SeletorOpex
+                    modo={modoOpex}
+                    capex={valorFinanceiro('capex_total_rs')}
+                    pct={valorFinanceiro('opex_fixo_pct_capex')}
+                    valorAnual={valorFinanceiro('opex_fixo_rs_ano')}
+                    onChange={(m) => onChangeFinanceiro('opex_modo', m)}
+                  />
+                  {campo}
+                </div>
+              );
+            })}
           </Cartao>
         ))}
       </div>
