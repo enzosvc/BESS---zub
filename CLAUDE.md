@@ -38,7 +38,11 @@ Artefatos de upload: **Cenários de preço** (PLD por ano, colunas Data/Hora/Sub
 
 ## Estado atual e próximos passos
 
-Atualizado em 2026-12-01. Toda a seção reflete a `main` (comparação de projetos, novo layout dos parâmetros e OPEX em dois modos já incorporados); não há trabalho em andamento em outra branch.
+Atualizado em 2026-12-01.
+
+Em andamento na branch `claude/gracious-mendel-t1nh6o` (ainda sem PR):
+- [ ] **Exportar modelo financeiro para .xlsx** (`backend/app/exportacao/excel.py`, `openpyxl`): física anual como valores + camada financeira em fórmulas (Premissas, Física anual, Fluxo de caixa, Resultados, Sensibilidades com tornado ±X% e grade WACC × CAPEX; no LRCAP o BID de equilíbrio é fórmula fechada). Validado com LibreOffice nos 4 modelos: reproduz VPL/TIR/BID da plataforma e as sensibilidades batem com o Python. **Aguarda o Enzo validar os arquivos de exemplo**; depois: rota `GET /api/projects/{id}/exportar-excel` (usa a última simulação salva) + botão "Exportar para Excel" na página do projeto.
+- [x] Correção das perdas do LRCAP (`annual.py`): a perda de conversão (MW) agora é multiplicada pelo passo de tempo; antes, com passo de 15 min, a perda reportada saía 2,65x a real. Só muda resultado quando o preço das perdas é > 0. Simulações LRCAP salvas antes da correção têm perdas infladas: simular de novo antes de exportar.
 
 Pendente:
 - [ ] **Motor de otimização do sizing** (modo "Otimizar"), seguindo as regras de sizing acima. Hoje só existe o toggle `frontend/components/DimensionamentoToggle.tsx`, que bloqueia salvar em modo Otimizar. Mudança grande: discutir o desenho antes de implementar.

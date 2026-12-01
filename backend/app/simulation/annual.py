@@ -120,7 +120,10 @@ def simular_ano_detalhado(ordens: pd.DataFrame, cfg: ConfigBESSDetalhado,
 
         soc_serie[i] = e_t / capacidade_disponivel_mwh
         pot_poi_entregue[i] = pot_poi
-        perdas_totais_mwh[i] = perda_bateria + max(perda_conversao, 0.0)
+        # perda_bateria já está em MWh; perda_conversao é potência (MW) e precisa do
+        # passo de tempo para virar energia (sem isso, com passo de 15 min, a perda
+        # de conversão entrava 4x maior).
+        perdas_totais_mwh[i] = perda_bateria + max(perda_conversao, 0.0) * cfg.delta_t_h
         throughput_bateria_mwh[i] = throughput
 
     fator_anualizacao = 365 / cfg.dias_simulados_por_ano
