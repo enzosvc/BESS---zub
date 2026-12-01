@@ -3,6 +3,9 @@
 // backend/app/schemas.py::ConfigBESSInput / ConfigFinanceiraInput — os nomes
 // dos campos são idênticos de propósito (facilita o `JSON.stringify` direto).
 
+/** Como o OPEX fixo (sem TUST) é informado: % do CAPEX ou valor anual em R$. */
+export type ModoOpex = 'percentual_capex' | 'valor_anual';
+
 export interface ConfigBESS {
   capacidade_nominal_mwh: number;
   c_rate: number;
@@ -45,6 +48,8 @@ export interface ConfigBESS {
 export interface ConfigFinanceira {
   capex_total_rs: number;
   opex_fixo_pct_capex: number;
+  opex_modo: ModoOpex;
+  opex_fixo_rs_ano: number;
   custo_variavel_rs_mwh: number;
   preco_energia_perdas_rs_mwh: number;
   custo_augmentation_rs_mwh: number;
@@ -110,6 +115,8 @@ export const CONFIG_BESS_DEFAULT: ConfigBESS = {
 export const CONFIG_FINANCEIRA_DEFAULT: ConfigFinanceira = {
   capex_total_rs: 251_200_000,
   opex_fixo_pct_capex: 0.02,
+  opex_modo: 'percentual_capex',
+  opex_fixo_rs_ano: 0,
   custo_variavel_rs_mwh: 0.0,
   preco_energia_perdas_rs_mwh: 0.0,
   custo_augmentation_rs_mwh: 938_704,
@@ -132,6 +139,8 @@ export const CONFIG_FINANCEIRA_DEFAULT: ConfigFinanceira = {
 export interface ConfigFinanceiraArbitragem {
   capex_total_rs: number;
   opex_fixo_pct_capex: number;
+  opex_modo: ModoOpex;
+  opex_fixo_rs_ano: number;
   custo_variavel_rs_mwh: number;
   preco_energia_perdas_rs_mwh: number;
   tarifa_tust_c_rs_kw_mes: number;
@@ -173,6 +182,8 @@ export const CONFIG_BESS_ARBITRAGEM_DEFAULT: ConfigBESS = {
 export const CONFIG_FINANCEIRA_ARBITRAGEM_DEFAULT: ConfigFinanceiraArbitragem = {
   capex_total_rs: 251_200_000,
   opex_fixo_pct_capex: 0.02,
+  opex_modo: 'percentual_capex',
+  opex_fixo_rs_ano: 0,
   custo_variavel_rs_mwh: 0.0,
   preco_energia_perdas_rs_mwh: 0.0,
   tarifa_tust_c_rs_kw_mes: 0.0,
@@ -291,6 +302,7 @@ export const SECOES_FINANCEIRO: SecaoFormulario[] = [
     campos: [
       { chave: 'capex_total_rs', rotulo: 'CAPEX total', unidade: 'R$', step: 1000 },
       { chave: 'opex_fixo_pct_capex', rotulo: 'OPEX fixo (% do CAPEX)', unidade: '%', step: 0.001, min: 0, max: 1 },
+      { chave: 'opex_fixo_rs_ano', rotulo: 'OPEX fixo anual', unidade: 'R$/ano', step: 1000, min: 0 },
       { chave: 'custo_variavel_rs_mwh', rotulo: 'Custo variável', unidade: 'R$/MWh', step: 0.1 },
       { chave: 'preco_energia_perdas_rs_mwh', rotulo: 'Preço da energia de perdas', unidade: 'R$/MWh', step: 0.1 },
     ],
@@ -346,6 +358,7 @@ export const SECOES_FINANCEIRO_ARBITRAGEM: SecaoFormularioArbitragem[] = [
     campos: [
       { chave: 'capex_total_rs', rotulo: 'CAPEX total', unidade: 'R$', step: 1000 },
       { chave: 'opex_fixo_pct_capex', rotulo: 'OPEX fixo (% do CAPEX)', unidade: '%', step: 0.001, min: 0, max: 1 },
+      { chave: 'opex_fixo_rs_ano', rotulo: 'OPEX fixo anual', unidade: 'R$/ano', step: 1000, min: 0 },
       { chave: 'custo_variavel_rs_mwh', rotulo: 'Custo variável', unidade: 'R$/MWh', step: 0.1 },
       { chave: 'preco_energia_perdas_rs_mwh', rotulo: 'Preço da energia de perdas', unidade: 'R$/MWh', step: 0.1 },
     ],

@@ -16,10 +16,20 @@ from scipy.optimize import brentq
 from .config import ConfigBESSDetalhado, ConfigFinanceiraDetalhada
 
 
+def opex_fixo_sem_tust_rs_ano(fin) -> float:
+    """Parte do OPEX fixo que não é TUST: percentual do CAPEX (padrão) ou valor
+    anual informado direto em R$/ano. Serve aos dois módulos financeiros
+    (LRCAP e arbitragem), que só diferem no resto da conta."""
+    if fin.opex_modo == 'valor_anual':
+        return fin.opex_fixo_rs_ano
+    return fin.opex_fixo_pct_capex * fin.capex_total_rs
+
+
 def calcular_opex_fixo_capex(trajetoria: pd.DataFrame, cfg: ConfigBESSDetalhado,
                               fin: ConfigFinanceiraDetalhada) -> ConfigFinanceiraDetalhada:
-    """OPEX_FIXO_CAPEX = 2% x CAPEX + (TUST-C + TUST-G) x 12 (uma única linha,
-    já consolidada). Base de potência para TUST-C/TUST-G: a MAIOR capacidade
+    """OPEX_FIXO_CAPEX = OPEX fixo (% do CAPEX ou valor anual, ver
+    opex_fixo_sem_tust_rs_ano) + (TUST-C + TUST-G) x 12 (uma única linha, já
+    consolidada). Base de potência para TUST-C/TUST-G: a MAIOR capacidade
     líquida no POI ao longo dos 15 anos, convertida em potência via C-rate —
     a capacidade de pico contratada/declarada.
 
@@ -31,7 +41,7 @@ def calcular_opex_fixo_capex(trajetoria: pd.DataFrame, cfg: ConfigBESSDetalhado,
     tust_g_mensal_rs = fin.tarifa_tust_g_rs_kw_mes * potencia_referencia_tust_mw * 1000
 
     opex_fixo_capex_rs_ano = (
-        fin.opex_fixo_pct_capex * fin.capex_total_rs
+        opex_fixo_sem_tust_rs_ano(fin)
         + (tust_c_mensal_rs + tust_g_mensal_rs) * 12
     )
 

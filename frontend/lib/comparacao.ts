@@ -115,6 +115,10 @@ function valorEntrada(p: ProjetoComparado, chave: string): unknown {
     // nos modelos por preço, cfg.prazo_anos já vem truncado ao horizonte do cenário
     return p.resultado.prazo_anos_solicitado;
   }
+  // Só o campo de OPEX do modo usado na simulação vale (simulações antigas: % do CAPEX).
+  const modoOpex = fin.opex_modo ?? 'percentual_capex';
+  if (chave === 'opex_fixo_pct_capex' && modoOpex !== 'percentual_capex') return null;
+  if (chave === 'opex_fixo_rs_ano' && modoOpex !== 'valor_anual') return null;
   return chave in cfg ? cfg[chave] : fin[chave];
 }
 
